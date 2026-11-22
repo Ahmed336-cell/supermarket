@@ -8,6 +8,19 @@ export async function list(req, res, next) {
     }
 }
 
+export async function getOne(req, res, next) {
+    try {
+        const doc = await Category.findById(req.params.id).populate(
+            "products",
+            "name price stock quantity"
+        );
+        if (!doc) return res.status(404).json({ message: "Category not found" });
+        res.json(doc);
+    } catch (error) {
+        next(error);
+    }
+}
+
 
 export async function create(req, res, next) {
     try {

@@ -1,0 +1,275 @@
+{
+  "info": {
+    "_postman_id": "supermarket-api-products",
+    "name": "Supermarket API",
+    "description": "Local supermarket API.\n\nProduct create schema (required): name, price, quantity, stock, category, supplier.\nOptional: description, discountPercentage, lowStockThreshold.\n\nJSON Schema file: postman/product.schema.json",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:4000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login ok', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "if (data.token) {",
+                  "  pm.environment.set('token', data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Saves Bearer token into environment `token`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup",
+      "item": [
+        {
+          "name": "Create Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Category created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "if (data._id) pm.environment.set('categoryId', data._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Food\",\n  \"description\": \"Edible items\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "Create Supplier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Supplier created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "if (data._id) pm.environment.set('supplierId', data._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ahmed\",\n  \"email\": \"ahmed@supplier.local\",\n  \"phone\": \"01000000000\",\n  \"address\": \"Cairo\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/suppliers"
+          }
+        },
+        {
+          "name": "List Categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const items = pm.response.json();",
+                  "if (Array.isArray(items) && items[0]?._id) {",
+                  "  pm.environment.set('categoryId', items[0]._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "List Suppliers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const items = pm.response.json();",
+                  "if (Array.isArray(items) && items[0]?._id) {",
+                  "  pm.environment.set('supplierId', items[0]._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/suppliers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "description": "## ProductCreate schema\n\n**Required**\n- `name` string\n- `price` number >= 0\n- `quantity` number >= 0\n- `stock` number >= 0\n- `category` ObjectId (24 hex)\n- `supplier` ObjectId (24 hex)\n\n**Optional**\n- `description` string (default \"\")\n- `discountPercentage` number 0..100 (default 0)\n- `lowStockThreshold` number >= 0 (default 10)\n\nFull JSON Schema: `postman/product.schema.json` → `$defs.ProductCreate`",
+      "item": [
+        {
+          "name": "Create Product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Product created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "if (data._id) pm.environment.set('productId', data._id);",
+                  "pm.test('Has name/stock/price', () => {",
+                  "  pm.expect(data).to.have.property('name');",
+                  "  pm.expect(data).to.have.property('stock');",
+                  "  pm.expect(data).to.have.property('price');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"burger\",\n  \"description\": \"beef burger\",\n  \"price\": 200,\n  \"quantity\": 10,\n  \"stock\": 100,\n  \"discountPercentage\": 0,\n  \"category\": \"{{categoryId}}\",\n  \"supplier\": \"{{supplierId}}\",\n  \"lowStockThreshold\": 10\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/products",
+            "description": "Admin only.\n\nBody must match ProductCreate:\n```json\n{\n  \"name\": \"burger\",\n  \"description\": \"beef burger\",\n  \"price\": 200,\n  \"quantity\": 10,\n  \"stock\": 100,\n  \"discountPercentage\": 0,\n  \"category\": \"<category ObjectId>\",\n  \"supplier\": \"<supplier ObjectId>\",\n  \"lowStockThreshold\": 10\n}\n```"
+          }
+        },
+        {
+          "name": "List Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "q", "value": "", "disabled": true },
+                { "key": "category", "value": "{{categoryId}}", "disabled": true },
+                { "key": "lowStock", "value": "true", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/{{productId}}"
+          }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"burger deluxe\",\n  \"price\": 220,\n  \"discountPercentage\": 5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "description": "Admin only. Partial ProductUpdate body (at least one field)."
+          }
+        },
+        {
+          "name": "Restock Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 20\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/products/{{productId}}/restock",
+            "description": "Admin only. Body: `{ \"quantity\": integer >= 1 }`."
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/{{productId}}"
+          }
+        }
+      ]
+    }
+  ]
+}
